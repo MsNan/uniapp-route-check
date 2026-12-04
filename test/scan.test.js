@@ -110,3 +110,62 @@ test('--disable 能关掉指定规则', () => {
   assert.ok(off.findings.every((f) => f.id !== 'RTE007'));
   assert.ok(off.summary.error < all.summary.error);
 });
+
+test('parseUrlValue：拼接和模板字符串会留下 queryExpr', () => {
+  const a = parseUrlValue("'/pages/detail/detail?item=' + JSON.stringify(item)", 0);
+  assert.equal(a.static, true);
+  assert.equal(a.path, '/pages/detail/detail');
+  assert.equal(a.dynamicQuery, true);
+  assert.match(a.queryExpr, /JSON\.stringify/);
+
+  const b = parseUrlValue("'/pages/detail/detail?item=' + encodeURIComponent(JSON.stringify(item))", 0);
+  assert.equal(b.static, true);
+  assert.match(b.queryExpr, /encodeURIComponent/);
+  assert.match(b.queryExpr, /JSON\.stringify/);
+
+  const tick = String.fromCharCode(96);
+  const src = tick + '/pages/detail/detail?item=' + '$' + '{JSON.stringify(item)}' + tick;
+  const c = parseUrlValue(src, 0);
+  assert.equal(c.static, true);
+  assert.match(c.queryExpr, /JSON\.stringify/);
+});
+
+test('web-query-app：RTE008 网页地址、RTE009 未编码参数；正确写法和网页组件不报', () => {
+  const r = scan(path.join(FX, 'web-query-app'));
+  const byId = (id) => r.findings.filter((f) => f.id === id);
+  const msgs = (id) => byId(id).map((f) => f.file + ':' + f.line + ' ' + f.message);
+
+  const web = byId('RTE008');
+  assert.ok(web.length >= 6, 'RTE008 too few: ' + JSON.stringify(msgs('RTE008'), null, 2));
+  assert.ok(web.every((f) => /https?:/i.test(f.message)));
+  assert.ok(web.every((f) => f.severity === 'error'));
+  // 查询参数里的 https:// 不是打开网页
+  assert.ok(!web.some((f) => /src=https/.test(f.message)));
+  // plus.runtime.openURL、window.open、<web-view> 本身不应作为发现项的代码位置
+  // （错误文案里会提到 web-view 作为正确替代，不能拿 message 来判断）
+  assert.ok(!web.some((f) => f.line === 8 || f.line === 28 || f.line === 29), JSON.stringify(web, null, 2));
+  // 被忽略的那一行
+  assert.ok(!web.some((f) => /ignored\.example/.test(f.message)));
+
+  const enc = byId('RTE009');
+  assert.ok(enc.length >= 4, 'RTE009 too few: ' + JSON.stringify(msgs('RTE009'), null, 2));
+  // 已按官方示例编码的行（navigator 第 6 行、API 第 22 / 24 行）不报
+  const encodedOk = new Set([6, 22, 24, 26]);
+  assert.equal(enc.filter((f) => encodedOk.has(f.line)).length, 0, JSON.stringify(enc, null, 2));
+  assert.ok(enc.some((f) => f.line === 5));
+  assert.ok(enc.some((f) => f.line === 7));
+  assert.ok(enc.some((f) => f.line === 21));
+  assert.ok(enc.some((f) => f.line === 23));
+  assert.ok(enc.some((f) => f.line === 25));
+  assert.ok(enc.some((f) => f.line === 27));
+
+  // 同一处网页地址不要再报未注册（RTE006）
+  assert.ok(!r.findings.some((f) => f.id === 'RTE006' && /https?:/i.test(f.message)));
+});
+
+test('query 里带着 https 的已注册页面不报 RTE008 / RTE006', () => {
+  const r = scan(path.join(FX, 'web-query-app'));
+  const hits = r.findings.filter((f) => (f.file || '').includes('index.vue') && f.line === 20);
+  // uni.navigateTo({ url: '/pages/detail/detail?src=https://example.com' }); 约在第 20 行
+  assert.equal(hits.filter((f) => f.id === 'RTE008' || f.id === 'RTE006').length, 0, JSON.stringify(hits, null, 2));
+});

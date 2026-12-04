@@ -5,6 +5,8 @@
     <navigator url="/pages/index/index" open-type="reLaunch">首页</navigator>
     <navigator url="../detail/detail?id=1">相对路径</navigator>
     <navigator :url="'/pages/about/about'">绑定字面量</navigator>
+    <navigator :url="'/pages/detail/detail?item=' + encodeURIComponent(JSON.stringify(item))">官方编码示例</navigator>
+    <web-view src="https://example.com"></web-view>
   </view>
 </template>
 <script>
@@ -12,6 +14,9 @@ export default {
   methods: {
     go() {
       uni.navigateTo({ url: '/pages/detail/detail?id=1' });
+      uni.navigateTo({ url: '/pages/detail/detail?item=' + encodeURIComponent(JSON.stringify(item)) });
+      uni.navigateTo({ url: '/pages/detail/detail?src=https://example.com' });
+      plus.runtime.openURL('https://example.com');
       uni.redirectTo({ url: '/pages/about/about' });
       uni.switchTab({ url: '/pages/user/user' });
       wx.switchTab({ url: '/pages/index/index' });

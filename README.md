@@ -4,7 +4,7 @@
 [![npx](https://img.shields.io/badge/npx-github%3AMsNan%2Funiapp--route--check-green)](https://github.com/MsNan/uniapp-route-check)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-**uni-app / 微信小程序路由自查**：一条命令扫出「`navigateTo` / `redirectTo` 跳到了 tabBar 页」「`switchTab` 跳到了非 tabBar 页或带了参数」「`reLaunch` 打开 tabBar 页时带了参数」「目标页没在 `pages.json` 里注册」「`navigator` 的 url 加了 `.vue` 后缀」这类官方已经写明、一跑就失败的跳转写法。
+**uni-app / 微信小程序路由自查**：一条命令扫出「`navigateTo` / `redirectTo` 跳到了 tabBar 页」「`switchTab` 跳到了非 tabBar 页或带了参数」「`reLaunch` 打开 tabBar 页时带了参数」「目标页没在 `pages.json` 里注册」「`navigator` 的 url 加了 `.vue` 后缀」「用路由 API 去打开 `https://` 网页」「查询参数里塞了未编码的空格或 `JSON.stringify`」这类官方已经写明、一跑就失败的跳转写法。
 
 - 离线、零依赖、只用确定性规则，不联网、不上传代码、不调用 AI
 - 每条规则都对应 [uni-app 路由 API](https://uniapp.dcloud.io/api/router)、[navigator 组件](https://uniapp.dcloud.io/component/navigator) 或[微信页面路由](https://developers.weixin.qq.com/miniprogram/dev/api/route/wx.navigateTo.html)文档（`--rules` 查看）
@@ -20,7 +20,7 @@
 
 - [uniapp-sec-check](https://github.com/MsNan/uniapp-sec-check)：上线前安全 / 隐私 / `pages.json` 结构（分包、tabBar 是否写在主包）
 - [uniapp-compat-check](https://github.com/MsNan/uniapp-compat-check)：跨端兼容（条件编译、浏览器对象、官方 CSS / Vue 注意事项）
-- 本仓库：调用了哪一种路由 API、目标是不是 tabBar、路径有没有注册
+- 本仓库：调用了哪一种路由 API、目标是不是 tabBar / 网页地址、路径有没有注册、查询参数有没有编码
 
 ---
 
@@ -74,10 +74,12 @@ npx -y github:MsNan/uniapp-route-check --rules
 | RTE005 | 错误 | `reLaunch` / `open-type="reLaunch"` 打开 tabBar 页时带了参数 | [uni-app 路由](https://uniapp.dcloud.io/api/router)：如果跳转的是 tabBar 页面则不能带参数。`reLaunch` 本身可以打开任意页面 |
 | RTE006 | 错误 | 目标路径不是 `pages.json` / `app.json` 里已注册的页面（含分包） | [uni-app 路由](https://uniapp.dcloud.io/api/router)：目标必须是已注册的本地页面；[navigator](https://uniapp.dcloud.io/component/navigator) 同样要求 |
 | RTE007 | 错误 | `navigator` 的 url 带了 `.vue` / `.nvue` / `.uvue` 后缀 | [navigator](https://uniapp.dcloud.io/component/navigator)：注意不能加 `.vue` 后缀 |
+| RTE008 | 错误 | `navigateTo` / `redirectTo` / `reLaunch` / `switchTab` 或 `navigator` 的 url 是 `http://` / `https://` 网页地址 | [uni-app 路由](https://uniapp.dcloud.io/api/router)：目标必须是 `pages.json` 里注册的本地页面；打开网页请用 `plus.runtime.openURL`、`window.open` 或 web-view 组件。[navigator](https://uniapp.dcloud.io/component/navigator) 也只能跳本地页面 |
+| RTE009 | 错误 | 查询参数的字面量里有空格，或 url 表达式里用了未经 `encodeURIComponent` 包裹的 `JSON.stringify` | [uni-app 路由](https://uniapp.dcloud.io/api/router) 与 [navigator](https://uniapp.dcloud.io/component/navigator)：参数中出现空格等特殊字符时需要对参数进行编码。官方示例为 `'...?item=' + encodeURIComponent(JSON.stringify(item))` |
 
 只检查字面量路径（`url: '/pages/x/x'`、`url: '/pages/x/x?id=' + id`、`url: \`/pages/x/x?id=${id}\``、`navigator url="..."`）。变量或路径中间有拼接的（`url: p`、`'/pages/' + name`）会跳过，避免误报。相对路径按当前文件相对 `pages.json` / `app.json` 所在目录解析；写成已注册页面路径但没加 `/` 的，也按已注册页面处理。
 
-**刻意不做**：页面栈是否已满 10 层（运行时才能知道）、首页 `onReady` 之前是否跳转、url 长度、`vue-router` / H5 的 `window.open`。
+**刻意不做**：页面栈是否已满 10 层（运行时才能知道）、首页 `onReady` 之前是否跳转（登录里在 `onLaunch` 调 `reLaunch` 很常见，静态误报风险高）、url 长度（官方没给出具体上限）、`vue-router`。`plus.runtime.openURL`、`window.open` 和 `<web-view>` 本来就是打开网页的正确写法，不会报 RTE008。查询参数里带着 `https://` 也不报。
 
 ---
 

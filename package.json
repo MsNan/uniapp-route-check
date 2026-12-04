@@ -1,7 +1,7 @@
 {
   "name": "uniapp-route-check",
-  "version": "0.1.0",
-  "description": "uni-app / 微信小程序路由自查：navigateTo/redirectTo 不能去 tabBar、switchTab 只能去 tabBar 且不能带参数、reLaunch 去 tabBar 不能带参数、目标页必须在 pages.json 注册、navigator 不要加 .vue 后缀。离线、零依赖、确定性规则，附 Claude/Cursor 技能",
+  "version": "0.2.0",
+  "description": "uni-app / 微信小程序路由自查：navigateTo/redirectTo 不能去 tabBar、switchTab 只能去 tabBar 且不能带参数、reLaunch 去 tabBar 不能带参数、目标页必须在 pages.json 注册、navigator 不要加 .vue 后缀、不能用路由 API 打开网页、查询参数特殊字符需编码。离线、零依赖、确定性规则，附 Claude/Cursor 技能",
   "main": "lib/scan.js",
   "bin": {
     "uniapp-route-check": "bin/cli.js"
